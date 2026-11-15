@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-B2Y74NKK4B"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-B2Y74NKK4B');
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>あいちゃんの喫茶店｜AIへの指示を練習するゲーム</title>
+  <meta name="description" content="AIのバイト・あいちゃんに指示を出して喫茶店をまわすゲーム。だれに・条件・形…伝える材料をそろえるほど売上アップ。">
+  <meta property="og:title" content="あいちゃんの喫茶店｜AIへの指示を練習するゲーム">
+  <meta property="og:description" content="AIのバイト・あいちゃんに指示を出して喫茶店をまわそう。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hizumippc.github.io/aichan-cafe/">
+  <meta property="og:site_name" content="あいちゃんの喫茶店">
+  <meta property="og:image" content="https://hizumippc.github.io/aichan-cafe/ogp.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AIのバイト・あいちゃんに指示を出して喫茶店をまわすゲーム「あいちゃんの喫茶店」">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&amp;display=swap&amp;text=%E3%81%82%E3%81%84%E3%81%A1%E3%82%83%E3%82%93%E3%81%AE%E5%96%AB%E8%8C%B6%E5%BA%97">
+  <link rel="canonical" href="https://hizumippc.github.io/aichan-cafe/">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="logo">あいちゃんの<span>喫茶店</span></h1>
+    <p class="tagline">AIのバイト・あいちゃんに指示を出して、お店をまわそう</p>
+  </header>
+
+  <main>
+    <!-- スタート画面 -->
+    <section id="screen-start" class="screen is-active">
+      <div class="card start-card">
+        <canvas id="start-canvas" class="pixel start-canvas" aria-label="カウンターに立つあいちゃん" role="img"></canvas>
+        <h2>あそびかた</h2>
+        <ol class="howto">
+          <li>あなたは喫茶店の<b>社員</b>で、新人バイト・あいちゃんの教育係です。お客さんの注文や、店長メモの頼みごとを、あいちゃんに伝えます。</li>
+          <li>あいちゃんは、言われたことを<b>そのまま</b>やるAIのバイトさんです。言われてないことは、自分で決めちゃいます。</li>
+          <li>お客さんの注文を読んで、あいちゃんへの指示を<b>自分の言葉で</b>書きます。お客さんの言葉をそのまま写すと減点です。</li>
+          <li>伝わるほど売上アップ。早く出せるとチップももらえます。1日は朝・昼・夜に3人ずつ、全部で9人です。</li>
+          <li>日がたつと、注文に入る要素が増えていきます（やること・前提条件・制約条件・出力形式・目的と背景・役割）。</li>
+          <li>お客さんは<b>メニュー表</b>を見て注文します。メニューにのっていないこと（取り分けのお皿など）は、あなたが気づいて伝えてあげましょう。</li>
+          <li><b>書き方のコツ</b>で売上がちょっとふえます。「〜しないで」だけでなく「かわりに〜して」と書くこと、「〜なので」と理由をそえることです。</li>
+        </ol>
+
+        <p class="seed-note" id="seed-note" hidden></p>
+        <p class="day-note" id="day-note"></p>
+        <button type="button" class="btn btn-primary btn-main" id="btn-start">お店をあける</button>
+        <p class="reset-line"><button type="button" class="btn btn-ghost btn-small" id="btn-reset">1日目からやり直す</button></p>
+      </div>
+    </section>
+
+    <!-- ゲーム画面 -->
+    <section id="screen-game" class="screen">
+      <div class="status-bar">
+        <span class="day-tag" id="day-tag">1日目・朝</span>
+        <span class="count-tag" id="count-tag">1 / 9人</span>
+        <span class="timer" id="timer">0秒</span>
+        <span class="sales-now">売上 <b id="sales-now">0</b>円</span>
+      </div>
+
+      <div class="game-layout">
+        <div class="panel panel-scene">
+          <div class="scene-wrap">
+            <canvas id="scene" class="pixel scene" aria-hidden="true"></canvas>
+            <div class="time-banner" id="time-banner" hidden></div>
+          </div>
+          <div class="bubble bubble-customer" id="bubble-customer" aria-live="polite">
+            <p class="bubble-name" id="customer-name"></p>
+            <p class="bubble-text" id="order-text"></p>
+            <p class="review" id="order-note" hidden></p>
+          </div>
+          <div class="bubble bubble-ai" id="bubble-ai">
+            <p class="bubble-name">あいちゃん</p>
+            <p class="bubble-text" id="ai-text"></p>
+          </div>
+          <details class="menu-box" id="menu-box" open>
+            <summary>メニュー表</summary>
+            <div class="menu-list" id="menu-list"></div>
+          </details>
+        </div>
+
+        <div class="panel panel-work">
+          <!-- 開店前 -->
+          <div id="pane-intro" class="pane" hidden>
+            <div class="new-card" id="new-card"></div>
+            <button type="button" class="btn btn-primary btn-main" id="btn-open">開店する！</button>
+          </div>
+
+          <!-- 指示を出す -->
+          <div id="pane-order" class="pane" hidden>
+            <label class="memo" for="free-input">
+              <span class="memo-title">あいちゃんへの指示</span>
+              <textarea id="free-input" class="free-input" rows="7" placeholder="ここに、あいちゃんへの指示を書いてね"></textarea>
+            </label>
+            <p class="msg" id="msg" role="status" aria-live="polite"></p>
+            <div class="game-actions">
+              <button type="button" class="btn btn-primary btn-main" id="btn-ask">あいちゃん、お願い！</button>
+              <div class="sub-actions">
+                <button type="button" class="btn btn-sub" id="btn-clear">指示を消す</button>
+              </div>
+            </div>
+            <p class="kbd-note">Ctrl + Enter でもお願いできます。</p>
+            <details class="help">
+              <summary>指示に入れる要素（今日の分）</summary>
+              <ul id="slot-help" class="slot-help"></ul>
+            </details>
+          </div>
+
+          <!-- できあがり -->
+          <div id="pane-result" class="pane" hidden>
+            <p class="result-head" id="result-head"></p>
+            <div class="dish-wrap" id="dish-wrap">
+              <canvas id="dish" class="pixel dish" role="img" aria-label="できあがり"></canvas>
+            </div>
+            <div class="paper" id="paper" hidden>
+              <p class="paper-label" id="paper-label"></p>
+              <p class="paper-text" id="paper-text"></p>
+              <p class="paper-count" id="paper-count" hidden></p>
+            </div>
+            <div class="mine">
+              <p class="mine-title">あなたの指示</p>
+              <p class="mine-text" id="mine-text"></p>
+            </div>
+            <p class="checks-title">あいちゃんには、こう伝わった</p>
+            <ul class="checks" id="checks"></ul>
+            <p class="earn" id="earn"></p>
+            <div class="model">
+              <p class="model-title">お手本の指示</p>
+              <p class="model-text" id="model-text"></p>
+              <button type="button" class="btn btn-small" id="btn-copy">お手本をコピー</button>
+              <p class="model-note">自分のAI（ChatGPTやClaudeなど）に貼って、試してみることもできます。</p>
+            </div>
+            <div class="game-actions">
+              <button type="button" class="btn btn-primary btn-main" id="btn-next">つぎのお客さん</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1日のリザルト -->
+    <section id="screen-result" class="screen">
+      <div class="card result-card">
+        <p class="result-label" id="result-label">1日目の売上</p>
+        <p class="result-score"><span id="result-sales">0</span><small>円</small></p>
+        <p class="result-title" id="result-title"></p>
+        <div class="result-dots" id="result-dots"></div>
+        <div class="pancake">
+          <canvas id="pancake" class="pixel pancake-canvas" role="img" aria-label="今日の看板パンケーキ"></canvas>
+          <p class="pancake-note" id="pancake-note"></p>
+        </div>
+        <p class="next-card" id="next-card"></p>
+        <div class="actions center">
+          <button type="button" class="btn btn-primary" id="btn-nextday">つぎの日へ</button>
+          <a class="btn btn-x" id="btn-share" target="_blank" rel="noopener">Xでシェアする</a>
+          <button type="button" class="btn" id="btn-same">同じ日をもう一度</button>
+          <button type="button" class="btn btn-ghost" id="btn-top">タイトルへ</button>
+        </div>
+        <p class="result-tip">シェアしたリンクからは、友だちも同じお客さんで遊べます。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <details>
+      <summary>プライバシーについて</summary>
+      <p>このゲームはAIを呼び出していません。あいちゃんの返事は、あらかじめ用意したものです。書いた指示はどこにも送られません。何日目まで進んだかだけを、このブラウザの中に保存します。</p>
+      <p>タイトルの文字には、Google Fonts（Googleが配っているフォント）を読み込んでいます。</p>
+      <p>このサイトは、利用状況を知るためにGoogleアナリティクスを使うことがあります。Googleアナリティクスはクッキーを使って、個人を特定しない形でアクセス情報を集めます。くわしくは<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener">Googleのポリシー</a>をご覧ください。</p>
+    </details>
+    <ul class="footer-links">
+      <li><a href="https://www.instagram.com/macha_mama_zaitaku/" target="_blank" rel="noopener">Instagram</a></li>
+      <li><a href="https://fori.io/macha-ppc" target="_blank" rel="noopener">foriio</a></li>
+      <li><a href="https://github.com/hizumippc" target="_blank" rel="noopener">GitHub</a></li>
+    </ul>
+    <p class="copyright">&copy; <span id="copy-year">2026</span> <span class="brand">POSIPRO CREATE</span> All Rights Reserved.</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="sprites.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
